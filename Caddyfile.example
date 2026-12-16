@@ -1,5 +1,5 @@
 # Central Caddy on the marker host.
-# Serves a static training page from disk when Dash is down.
+# Corrected ports from live probe 17 Dec 2026.
 
 :80 {
 	encode gzip
@@ -9,7 +9,7 @@
 	}
 
 	handle_path /scan/* {
-		reverse_proxy 127.0.0.1:5137
+		reverse_proxy 127.0.0.1:5173
 	}
 
 	handle_path /marker/* {
@@ -20,9 +20,11 @@
 		reverse_proxy 127.0.0.1:8090
 	}
 
-	# Fallback static page for training mode (place training.html next to this file or adjust path)
+	# Optional: serve static/training.html from disk when Dash is down
 	# handle_errors {
 	# 	rewrite * /training.html
-	# 	file_server
+	# 	file_server {
+	# 		root /home/terry/TM-Dash/static
+	# 	}
 	# }
 }
