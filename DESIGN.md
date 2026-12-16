@@ -1,69 +1,93 @@
 # TM-Dash Design
 
-Locked decisions from the planning session (Dec 2026).
+Locked decisions from the planning session (Dec 2026), updated with live probe of `marker`.
 
 ## Purpose
 
-Single web dashboard for the headless `marker` workstation. Monitors system resources and the three staff-facing apps. Acts as the hub for LS-Trainer maintenance signalling so training runs can claim the GPUs cleanly.
+Single web dashboard for the headless Linux Mint workstation (`marker`). Monitors system resources and the three staff-facing apps. Acts as the hub for LS-Trainer maintenance signalling so training runs can claim the GPUs cleanly.
+
+## Current reality (probe 17 Dec 2026)
+
+| App        | How it runs now                          | Actual listen          |
+|------------|------------------------------------------|------------------------|
+| LS-Marker  | systemd system unit `ls-marker.service` (enabled) | 0.0.0.0:8080 (vite preview) |
+| TM-LMS     | tmux session `lms` (debug cargo binary)  | 0.0.0.0:8081           |
+| TM-Scan server | setsid/nohup via scripts/start-server.sh | **no TCP port** (unix socketpair only) |
+| TM-Scan UI | setsid/nohup via scripts/start-client.sh | *:5173 (vite dev)      |
+| LS-Trainer TUI | not running                           | binary at ~/ls-trainer-tui |
+| Caddy      | not installed                            | nothing on 80/443      |
+
+Only `ls-marker.service` survives reboot. Linger is on for terry. No user units exist.
 
 ## Caddy (central, path-based)
 
-One Caddy process owns port 80 on the host.
+Install Caddy. One process owns port 80.
 
 ```
 http://marker/          → 127.0.0.1:8090  (TM-Dash)
 http://marker/lms       → 127.0.0.1:8081  (TM-LMS)
-http://marker/scan      → 127.0.0.1:5137  (TM-Scan)
+http://marker/scan      → 127.0.0.1:5173  (TM-Scan UI)   ← was wrong, not 5137
 http://marker/marker    → 127.0.0.1:8080  (LS-Marker)
 ```
 
-Cookie path rewriting may be needed so sessions do not leak across paths. Static "training in progress" HTML can be served directly by Caddy from disk when Dash is down (zero extra process).
+Static `static/training.html` can be served by Caddy from disk when Dash is down.
 
-Hostname `marker` is already resolvable for staff.
+Hostname: `marker`, `marker.local`, `marker.triplem.local` (Avahi). LAN IP 192.168.10.151.
 
 ## Signalling flow (Trainer is boss)
 
-Shared secret key (env / config, same on all apps). LAN only.
+Shared secret key (env / config). LAN only.
 
 1. LS-Trainer TUI calls `POST /api/training/prepare?key=...` on Dash.
 2. Dash tells the other apps to enter maintenance:
-   - **TM-LMS**: hard cut. Bounce streams, show static "Training in progress — back later".
-   - **TM-Scan**: drain current document (finish OCR/processing), stop accepting new intake, then report ready. No existing drain — we add the simple one.
-   - **LS-Marker**: instant boot. No warning, no finish-your-work.
+   - **TM-LMS**: hard cut. Bounce streams, show static page.
+   - **TM-Scan**: drain current document (finish OCR/processing), stop intake watcher, then report ready. No existing drain — we add the simple one. (Server has no HTTP today; we will add a small localhost listener or use the existing review app.)
+   - **LS-Marker**: instant boot (existing `/api/system/maintenance` POST).
 3. Each app calls back `POST /api/apps/{name}/ready?key=...` when stopped/drained.
 4. When all three are ready, Dash replies to Trainer: clear to train.
 5. Dash puts itself into maintenance or exits (Trainer can re-launch it via systemd).
 6. Trainer runs the job.
-7. On finish, Trainer restarts Dash. Dash comes up, sees no active training, and tells the others to exit maintenance.
+7. On finish, Trainer restarts Dash. Dash tells the others to exit maintenance.
 
-## Status endpoints (to be added to each app)
+## Existing useful endpoints
 
-Dash polls (or apps push heartbeats). Minimum useful data:
+- LMS: `GET /api/health` → `{"ok":true}`
+- Marker: `GET/POST /api/system/maintenance` (admin) → `{"maintenance":false,"message":""}`
+- Scan: no public health port. `scripts/status.sh` and review app `/server-status` (admin cookie).
 
-- **LMS**: active sessions / video streams, last activity.
-- **Scan**: state (idle / processing / draining / maintenance), queue depths, in-flight job.
-- **Marker**: active users / claims, last activity.
-- **Trainer**: training or not (the signal itself).
+## Status endpoints (to be added)
+
+Dash polls. Minimum:
+
+- **LMS**: active sessions / video streams.
+- **Scan**: state (idle / processing / draining / maintenance), queue depths.
+- **Marker**: active users / claims.
+- **Trainer**: training or not (the signal).
 
 ## System metrics
 
-CPU, RAM, disk, network via `sysinfo`. Arc GPU util/VRAM/temp/power if `xpu-smi` or `intel_gpu_top` is available. Per-process RSS for the apps.
+CPU/RAM/disk/network via `sysinfo`. Arc GPU: `intel_gpu_top` exists but currently crashes (`get_num_gts` assertion). Two Arc Pro (8086:e223) + iGPU. No `xpu-smi`. Per-process RSS for the apps.
+
+## Process management going forward
+
+Convert the manual ones to systemd system units matching `ls-marker.service` style (User=terry, Restart=on-failure, WorkingDirectory=..., ExecStart=...).
+
+- `tm-lms.service`
+- `tm-scan.service` (or separate server + client units)
+- `tm-dash.service`
+- `caddy.service` (package or manual)
 
 ## Auth
 
 `admin` / `admin` for now.
 
-## Process management
-
-systemd units matching whatever the existing apps already use (user or system). Dash can later call `systemctl` for start/stop/restart.
-
 ## Stack notes
 
-Mirror Vite + SvelteKit + Biome versions and config from TM-LMS (recent safe versions, a11y off). No Python.
+Mirror Vite + SvelteKit + Biome from TM-LMS. No Python.
 
 ## Non-goals for v1
 
-- Fancy historical graphs (right-now status is enough).
-- Complex auth or external exposure.
-- Perfect cookie isolation (Caddy rewrite is acceptable).
-- 30-second Marker warning (instant is fine).
+- Fancy historical graphs.
+- Complex auth.
+- Perfect cookie isolation.
+- 30-second Marker warning.
