@@ -10,13 +10,13 @@ Hides the port mess behind a single Caddy reverse proxy on the hostname `marker`
 - Lint/format: Biome 2.6.11 (a11y rules off)
 - Backend: Rust + Axum
 - Reverse proxy: Caddy (central, path-based)
-- Process management: systemd (matching existing apps)
+- Process management: systemd system units (matching LS-Marker)
 
 ## Paths (via Caddy on port 80)
 
 - `http://marker/` → TM-Dash (this app, backend on 8090)
 - `http://marker/lms` → TM-LMS (8081)
-- `http://marker/scan` → TM-Scan (5137)
+- `http://marker/scan` → TM-Scan UI (5173)
 - `http://marker/marker` → LS-Marker (8080)
 
 ## Auth
