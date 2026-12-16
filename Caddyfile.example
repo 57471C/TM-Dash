@@ -1,0 +1,28 @@
+# Central Caddy on the marker host.
+# Serves a static training page from disk when Dash is down.
+
+:80 {
+	encode gzip
+
+	handle_path /lms/* {
+		reverse_proxy 127.0.0.1:8081
+	}
+
+	handle_path /scan/* {
+		reverse_proxy 127.0.0.1:5137
+	}
+
+	handle_path /marker/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	# Fallback static page for training mode (place training.html next to this file or adjust path)
+	# handle_errors {
+	# 	rewrite * /training.html
+	# 	file_server
+	# }
+}
