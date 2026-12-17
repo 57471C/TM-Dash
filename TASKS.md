@@ -7,7 +7,7 @@ Shared secret: `DASH_KEY` env var (see `.env.example`). Accept as `?key=` or `X-
 
 ## Backend (Rust / Axum, `server/`)
 
-- [ ] Real system metrics in `/api/status` (CPU per-core or aggregate, RAM, disk, network if easy, load, uptime). Use `sysinfo`.
+- [x] Real system metrics in `/api/status` (CPU per-core or aggregate, RAM, disk, network if easy, load, uptime). Use `sysinfo`.
 - [ ] GPU metrics if possible. `intel_gpu_top` exists but crashes. Prefer sysfs / DRM if cheap; otherwise note "unavailable".
 - [ ] Per-app status polling:
   - LMS: `GET http://127.0.0.1:8081/api/health` (already exists) + future richer status.

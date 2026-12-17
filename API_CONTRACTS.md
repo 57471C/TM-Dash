@@ -4,6 +4,56 @@ Shared secret key passed as `?key=...` or `X-Dash-Key` header. Same value on all
 
 ## Dash endpoints (this app, :8090)
 
+### Dashboard status
+
+```
+GET /api/status
+```
+
+No key. Polled by the dashboard. `system` is a cached sample (about every 2s) from `sysinfo`:
+
+```json
+{
+  "system": {
+    "hostname": "marker",
+    "os": "Linux (Linux Mint 22.3)",
+    "kernel": "7.0.0-42-generic",
+    "arch": "x86_64",
+    "uptime_secs": 0,
+    "cpu": {
+      "brand": "Intel(R) Core(TM) Ultra 9 285K",
+      "physical_cores": 24,
+      "logical_cores": 24,
+      "usage_percent": 0.0,
+      "cores": [{ "name": "cpu0", "usage_percent": 0.0, "frequency_mhz": 800 }]
+    },
+    "memory": {
+      "total_mb": 0,
+      "used_mb": 0,
+      "available_mb": 0,
+      "swap_total_mb": 0,
+      "swap_used_mb": 0
+    },
+    "load": { "one": 0.0, "five": 0.0, "fifteen": 0.0 },
+    "disks": [
+      {
+        "name": "/dev/nvme1n1p2",
+        "mount": "/",
+        "filesystem": "ext4",
+        "total_mb": 0,
+        "used_mb": 0,
+        "available_mb": 0
+      }
+    ],
+    "networks": [{ "name": "eno1", "rx_bytes": 0, "tx_bytes": 0, "rx_bps": 0, "tx_bps": 0 }],
+    "sampled_at": 0
+  },
+  "apps": [{ "name": "LS-Marker", "port": 8080, "note": "vite preview" }]
+}
+```
+
+`usage_percent` is 0–100. Network rates are bytes per second since the previous sample. Virtual mounts (tmpfs, snap, `/proc`, `/sys`, `/run`) and virtual NICs (`lo`, `veth`, `docker`, bridges) are left out. GPU is not in this payload yet.
+
 ### Training control (called by LS-Trainer TUI)
 
 ```
