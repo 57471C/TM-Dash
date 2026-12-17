@@ -9,9 +9,7 @@ export default defineConfig({
 		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
-			kit: {
-				adapter: adapter()
-			}
+			adapter: adapter()
 		})
 	],
 	server: {
