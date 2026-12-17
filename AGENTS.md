@@ -9,3 +9,10 @@
 - LMS is hard cut.
 - Static `static/training.html` remains for possible later use.
 - Systemd units only when apps are stable (currently only LS-Marker has one).
+
+## Swarm instructions
+
+Work only on the TM-Dash side until it is as complete as possible.
+Read `TASKS.md` for the parallelizable checklist.
+Read `API_CONTRACTS.md` and `DESIGN.md` for the locked behaviour.
+Do not touch the other repos (TM-LMS, TM-Scan, LS-Marker, LS-Trainer) yet.
