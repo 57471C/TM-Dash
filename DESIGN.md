@@ -15,22 +15,29 @@ Single web dashboard for the headless Linux Mint workstation (`marker`). Monitor
 | TM-Scan server | setsid/nohup via scripts/start-server.sh | **no TCP port** (unix socketpair only) |
 | TM-Scan UI | setsid/nohup via scripts/start-client.sh | *:5173 (vite dev)      |
 | LS-Trainer TUI | not running                           | binary at ~/ls-trainer-tui |
-| Caddy      | not installed                            | nothing on 80/443      |
+| Caddy      | **parked** (removed)                     | nothing on 80/443      |
 
 Only `ls-marker.service` survives reboot. Linger is on for terry. No user units exist.
 
-## Caddy (central, path-based)
+## Caddy — parked
 
-Install Caddy. One process owns port 80.
+Tried both path-based and subdomain approaches.
 
-```
-http://marker/          → 127.0.0.1:8090  (TM-Dash)
-http://marker/lms       → 127.0.0.1:8081  (TM-LMS)
-http://marker/scan      → 127.0.0.1:5173  (TM-Scan UI)   ← was wrong, not 5137
-http://marker/marker    → 127.0.0.1:8080  (LS-Marker)
-```
+- Path-based (`/lms`, `/scan`, …) broke app-generated links because the apps assume they live at `/`.
+- Subdomains (`scan.marker.local` etc.) require either hosts-file edits on every client or a local DNS server. Not acceptable right now (don’t want to touch other PCs).
 
-Static `static/training.html` can be served by Caddy from disk when Dash is down.
+Caddy has been stopped/disabled/removed. Revisit when:
+- we add a local DNS server (or router DNS) so `*.marker.local` resolves for everyone, or
+- the apps are taught a base path, or
+- we decide the hosts-file cost is worth it.
+
+Until then, hit the apps on their real ports:
+- Marker: `:8080`
+- LMS: `:8081`
+- Scan UI: `:5173`
+- Dash (when built): `:8090`
+
+Static `static/training.html` remains available if we want a simple fallback page later.
 
 Hostname: `marker`, `marker.local`, `marker.triplem.local` (Avahi). LAN IP 192.168.10.151.
 
@@ -70,12 +77,11 @@ CPU/RAM/disk/network via `sysinfo`. Arc GPU: `intel_gpu_top` exists but currentl
 
 ## Process management going forward
 
-Convert the manual ones to systemd system units matching `ls-marker.service` style (User=terry, Restart=on-failure, WorkingDirectory=..., ExecStart=...).
+Convert the manual ones to systemd system units matching `ls-marker.service` style only when the apps are stable enough (LMS and Scan are still in active dev).
 
 - `tm-lms.service`
 - `tm-scan.service` (or separate server + client units)
 - `tm-dash.service`
-- `caddy.service` (package or manual)
 
 ## Auth
 
@@ -91,3 +97,4 @@ Mirror Vite + SvelteKit + Biome from TM-LMS. No Python.
 - Complex auth.
 - Perfect cookie isolation.
 - 30-second Marker warning.
+- Caddy / pretty hostnames (parked).
