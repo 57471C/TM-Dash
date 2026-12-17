@@ -2,22 +2,29 @@
 
 Central monitoring and control dashboard for the headless Linux Mint workstation (`marker`).
 
-Hides the port mess behind a single Caddy reverse proxy on the hostname `marker`, shows system and per-app status, and acts as the hub for training-mode maintenance signalling from LS-Trainer.
+Shows system and per-app status, and acts as the hub for training-mode maintenance signalling from LS-Trainer.
 
 ## Stack
 
 - Frontend: Vite + SvelteKit + TypeScript + Tailwind CSS (versions mirrored from TM-LMS)
 - Lint/format: Biome 2.6.11 (a11y rules off)
 - Backend: Rust + Axum
-- Reverse proxy: Caddy (central, path-based)
-- Process management: systemd system units (matching LS-Marker)
+- Process management: systemd system units when apps are stable (currently only LS-Marker)
 
-## Paths (via Caddy on port 80)
+## Current access (Caddy parked)
 
-- `http://marker/` → TM-Dash (this app, backend on 8090)
-- `http://marker/lms` → TM-LMS (8081)
-- `http://marker/scan` → TM-Scan UI (5173)
-- `http://marker/marker` → LS-Marker (8080)
+Hit the apps directly on their ports for now:
+
+- TM-Dash (this app, when running): `:8090`
+- TM-LMS: `:8081`
+- TM-Scan UI: `:5173`
+- LS-Marker: `:8080`
+
+Caddy was tried (path-based and subdomains) but parked because:
+- path-based broke app links, and
+- subdomains needed hosts-file or DNS changes on other PCs.
+
+Revisit later. See `DESIGN.md`.
 
 ## Auth
 
