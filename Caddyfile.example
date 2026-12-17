@@ -1,30 +1,18 @@
-# Central Caddy on the marker host.
-# Working config (handle_path /path* so bare /lms etc match and prefix is stripped).
+# Central Caddy on the marker host — subdomain style.
+# Path-based broke app-generated links; subdomains keep apps at /.
 
-:80 {
-	encode gzip
+dash.marker, dash.marker.local {
+	reverse_proxy 127.0.0.1:8090
+}
 
-	handle_path /lms* {
-		reverse_proxy 127.0.0.1:8081
-	}
+lms.marker, lms.marker.local {
+	reverse_proxy 127.0.0.1:8081
+}
 
-	handle_path /scan* {
-		reverse_proxy 127.0.0.1:5173
-	}
+scan.marker, scan.marker.local {
+	reverse_proxy 127.0.0.1:5173
+}
 
-	handle_path /marker* {
-		reverse_proxy 127.0.0.1:8080
-	}
-
-	handle {
-		reverse_proxy 127.0.0.1:8090
-	}
-
-	# Optional: serve static/training.html from disk when Dash is down
-	# handle_errors {
-	# 	rewrite * /training.html
-	# 	file_server {
-	# 		root /home/terry/TM-Dash/static
-	# 	}
-	# }
+marker.marker, marker.marker.local, marker, marker.local {
+	reverse_proxy 127.0.0.1:8080
 }
